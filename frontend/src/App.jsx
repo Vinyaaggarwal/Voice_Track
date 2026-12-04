@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LanguageProvider, useLanguage } from './context/LanguageContext'
+import VoiceGuide from './components/VoiceGuide'
 import DrillPage from './pages/DrillPage'
 import HomePage from './pages/HomePage'
 import RecoveryPage from './pages/RecoveryPage'
@@ -7,8 +8,19 @@ import ScamCheckPage from './pages/ScamCheckPage'
 
 function AppShell() {
   const [page, setPage] = useState('home')
+  const [guideStage, setGuideStage] = useState(null)
+  const guided = guideStage !== null
+  const [guideKey, setGuideKey] = useState(0)
   const { lang, setLang, t } = useLanguage()
 
+  function exitGuide() {
+    setGuideKey(key => key + 1)
+    setGuideStage(null)
+  }
+  function navigate(next) {
+    exitGuide()
+    setPage(next)
+  }
   return (
     <div className="app-shell">
       <header className="top-header">
@@ -21,14 +33,14 @@ function AppShell() {
             <button
               type="button"
               className={`lang-btn ${lang === 'hi' ? 'active' : ''}`}
-              onClick={() => setLang('hi')}
+              onClick={() => { exitGuide(); setLang('hi') }}
             >
               हिंदी
             </button>
             <button
               type="button"
               className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
-              onClick={() => setLang('en')}
+              onClick={() => { exitGuide(); setLang('en') }}
             >
               English
             </button>
@@ -41,16 +53,20 @@ function AppShell() {
           <button
             type="button"
             className="nav-back-btn"
-            onClick={() => setPage('home')}
+            onClick={() => navigate('home')}
           >
             {t.backHome}
           </button>
         )}
 
-        {page === 'home' && <HomePage onNavigate={setPage} />}
-        {page === 'analyze' && <ScamCheckPage onNavigate={setPage} />}
-        {page === 'recovery' && <RecoveryPage />}
-        {page === 'drill' && <DrillPage />}
+        <VoiceGuide key={guideKey} page={page} lang={lang} enabled={guided}
+          titles={{ home: t.brand, analyze: t.optAnalyzeTitle, drill: t.optDrillTitle }}
+          onView={(next, language, stage) => { setGuideStage(stage); setPage(next); setLang(language) }}
+          onExit={exitGuide} />
+        {(!guided || guideStage === 'handoff') && page === 'home' && <HomePage onNavigate={navigate} />}
+        {!guided && page === 'analyze' && <ScamCheckPage onNavigate={navigate} />}
+        {!guided && page === 'recovery' && <RecoveryPage />}
+        {!guided && page === 'drill' && <DrillPage />}
       </main>
     </div>
   )

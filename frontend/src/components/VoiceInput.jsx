@@ -65,7 +65,8 @@ export default function VoiceInput({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      window.speechSynthesis?.cancel()
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       streamRef.current = stream
       chunksRef.current = []
 
@@ -117,7 +118,7 @@ export default function VoiceInput({
 
   const handleFormSubmit = (e) => {
     e.preventDefault()
-    if (!value.trim() || disabled || isTranscribing) return
+    if (!value.trim() || disabled || isRecording || isTranscribing) return
     onSubmit(value.trim())
   }
 
@@ -161,7 +162,7 @@ export default function VoiceInput({
       <button
         type="submit"
         className="btn btn-primary submit-full"
-        disabled={disabled || isTranscribing || !value.trim()}
+        disabled={disabled || isRecording || isTranscribing || !value.trim()}
       >
         {submitLabel || c.submit}
       </button>

@@ -143,6 +143,18 @@ body {
   gap: 16px;
 }
 
+.btn.voice-start {
+  width: 100%;
+  min-height: 92px;
+  margin-bottom: 16px;
+  font-size: 1.55rem;
+  flex-wrap: wrap;
+}
+.voice-start small { font-size: 1rem; }
+.voice-conversation .voice-prompt { font-size: 1.2rem; white-space: pre-line; }
+.voice-heard { color: var(--muted); overflow-wrap: anywhere; }
+.voice-conversation .action-row { margin-top: 16px; }
+
 .option-card {
   width: 100%;
   text-align: left;
