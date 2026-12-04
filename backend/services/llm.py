@@ -495,17 +495,39 @@ def _parse_json_object(raw: str) -> Dict[str, Any]:
 
 
 def _post_gemini(prompt: str, payload: Dict[str, Any], temperature: float) -> Dict[str, Any]:
-    """Call the same Gemini model the rest of the app uses, and require a JSON object."""
+    """Call the configured LLM (preferring fast Groq if gsk_ key is set, otherwise Gemini) and require a JSON object."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise DrillModelError("missing_key")
+
+    timeout_sec = float(os.getenv("LLM_TIMEOUT_SECONDS", "15"))
+    groq_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if groq_key.startswith("gsk_"):
+        try:
+            groq_client = OpenAI(
+                api_key=groq_key,
+                base_url="https://api.groq.com/openai/v1",
+                timeout=timeout_sec,
+            )
+            groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+            resp = groq_client.chat.completions.create(
+                model=groq_model,
+                messages=[
+                    {"role": "system", "content": prompt},
+                    {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+                ],
+                response_format={"type": "json_object"},
+                temperature=temperature,
+            )
+            raw_groq = resp.choices[0].message.content or "{}"
+            return _parse_json_object(raw_groq)
+        except Exception as groq_exc:
+            logger.warning("Drill Groq error (falling back to Gemini): %s: %s", type(groq_exc).__name__, str(groq_exc)[:150])
 
     configured = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip() or "gemini-flash-latest"
     candidate_models = [configured]
     if "gemini-flash-latest" not in candidate_models:
         candidate_models.append("gemini-flash-latest")
-
-    timeout_sec = float(os.getenv("LLM_TIMEOUT_SECONDS", "15"))
     body = {
         "contents": [
             {
