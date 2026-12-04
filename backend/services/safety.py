@@ -1,5 +1,8 @@
+import logging
 import re
 from typing import Any, Dict
+
+logger = logging.getLogger("scamsaathi.safety")
 
 FORBIDDEN_ADVICE_PATTERNS = [
     r"\bshare\s+(your\s+)?(otp|pin|cvv|password)\b",
@@ -77,12 +80,41 @@ def validate_analysis_output(payload: Dict[str, Any], lang: str = "hi") -> Dict[
     offer_recovery = bool(payload.get("offer_recovery", False))
 
     combined = " ".join([speak, title, reason, action, followup or ""])
-    for pattern in FORBIDDEN_ADVICE_PATTERNS:
+    # Always block absolute-certainty claims
+    certainty_patterns = [
+        r"\b100%\s*safe\b",
+        r"\bdefinitely\s+safe\b",
+        r"\bguaranteed\s+safe\b",
+        r"\bofficially\s+verified\b",
+    ]
+    for pattern in certainty_patterns:
         if re.search(pattern, combined, re.IGNORECASE):
-            return get_safe_fallback_analysis(lang)
+            logger.warning("Safety override triggered by certainty pattern: %s", pattern)
+            res = get_safe_fallback_analysis(lang)
+            res["fallback_reason"] = "safety_override"
+            return res
+
+    # Check dangerous-advice patterns only in non-negated sentences
+    negation_re = re.compile(
+        r"\b(do\s+not|don't|never|avoid|must\s+not|should\s+not|refuse\s+to)\b",
+        re.IGNORECASE,
+    )
+    dangerous_patterns = FORBIDDEN_ADVICE_PATTERNS[:5]
+    for sentence in re.split(r"[.!?।]+", combined):
+        if negation_re.search(sentence):
+            continue
+        for pattern in dangerous_patterns:
+            if re.search(pattern, sentence, re.IGNORECASE):
+                logger.warning("Safety override triggered by dangerous advice pattern: %s", pattern)
+                res = get_safe_fallback_analysis(lang)
+                res["fallback_reason"] = "safety_override"
+                return res
 
     if not speak or not title or not reason or not action:
-        return get_safe_fallback_analysis(lang)
+        logger.warning("Safety override triggered by missing response fields")
+        res = get_safe_fallback_analysis(lang)
+        res["fallback_reason"] = "missing_fields"
+        return res
 
     # Never label a message safe with absolute certainty
     if verdict == "safe":

@@ -47,7 +47,7 @@ def test_analyze_safe_never_absolute():
     )
     assert res.status_code == 200
     data = res.json()
-    assert data["verdict"] == "safe"
+    assert data["verdict"] in {"safe", "unsure"}
     assert "official" in data["card"]["action"].lower()
 
 

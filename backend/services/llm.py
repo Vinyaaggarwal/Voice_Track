@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from typing import Any, Dict, List, Optional
@@ -6,6 +7,8 @@ import httpx
 from openai import OpenAI
 
 from services.safety import get_safe_fallback_analysis, redact_sensitive_digits, validate_analysis_output
+
+logger = logging.getLogger("scamsaathi.llm")
 
 SYSTEM_PROMPT = """You are ScamSaathi, a calm, respectful digital safety companion for Indian adults aged 50-65.
 Analyze the suspicious message, phone call description, or screenshot.
@@ -56,7 +59,11 @@ def _rule_based_analysis(
         ("anydesk", "remote access app"),
         ("teamviewer", "remote access app"),
         ("digital arrest", "digital arrest threat"),
+        ("arrest", "arrest threat"),
         ("गिरफ्तार", "arrest threat"),
+        ("transfer", "urgent money transfer"),
+        ("ट्रांसफर", "urgent money transfer"),
+        ("जमा करें", "money deposit demand"),
         ("lottery", "prize/lottery lure"),
         ("लॉटरी", "prize/lottery lure"),
         ("pay", "payment demand"),
@@ -202,6 +209,20 @@ def _rule_based_analysis(
     )
 
 
+def _parse_analysis_json(raw_text: str) -> Dict[str, Any]:
+    """Parse JSON from LLM output, stripping optional markdown fences."""
+    cleaned = (raw_text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    parsed = json.loads(cleaned)
+    if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
+        parsed = parsed[0]
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM response is not a JSON object")
+    return parsed
+
+
 def analyze_scam_input(
     text: str,
     lang: str = "hi",
@@ -209,9 +230,18 @@ def analyze_scam_input(
     image_base64: Optional[str] = None,
     followup_allowed: bool = True,
 ) -> Dict[str, Any]:
-    """Analyze a suspicious message/call using LLM (OpenAI or Gemini) with safe fallback."""
+    """Analyze a suspicious message/call using LLM (OpenAI/Groq or Gemini) with safe fallback."""
     safe_text = redact_sensitive_digits(text or "")
     history = history or []
+
+    logger.info(
+        "Analyze request: lang=%s text_len=%d history_len=%d has_image=%s followup_allowed=%s",
+        lang,
+        len(safe_text),
+        len(history),
+        bool(image_base64),
+        followup_allowed,
+    )
 
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -225,82 +255,131 @@ def analyze_scam_input(
         "has_image": bool(image_base64),
     }
 
+    fallback_reason = "missing_key"
+
     if openai_key:
-        try:
-            client = OpenAI(api_key=openai_key, timeout=timeout_sec)
-            model = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
-            messages: List[Dict[str, Any]] = [
-                {"role": "system", "content": SYSTEM_PROMPT},
-            ]
-            if image_base64:
-                img_url = (
-                    image_base64
-                    if image_base64.startswith("data:")
-                    else f"data:image/jpeg;base64,{image_base64}"
-                )
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": json.dumps(user_payload, ensure_ascii=False)},
-                            {"type": "image_url", "image_url": {"url": img_url}},
-                        ],
-                    }
-                )
-            else:
-                messages.append(
-                    {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)}
-                )
+        is_groq = openai_key.startswith("gsk_")
+        if not (is_groq and image_base64):
+            try:
+                if is_groq:
+                    client = OpenAI(
+                        api_key=openai_key,
+                        base_url="https://api.groq.com/openai/v1",
+                        timeout=timeout_sec,
+                    )
+                    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+                    provider = "groq"
+                else:
+                    client = OpenAI(api_key=openai_key, timeout=timeout_sec)
+                    model = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+                    provider = "openai"
 
-            resp = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                response_format={"type": "json_object"},
-                temperature=0.2,
-            )
-            raw = resp.choices[0].message.content or "{}"
-            parsed = json.loads(raw)
-            if not followup_allowed:
-                parsed["followup"] = None
-            result = validate_analysis_output(parsed, lang)
-            result["demo_mode"] = False
-            return result
-        except Exception:
-            pass
+                messages: List[Dict[str, Any]] = [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                ]
+                if image_base64 and not is_groq:
+                    img_url = (
+                        image_base64
+                        if image_base64.startswith("data:")
+                        else f"data:image/jpeg;base64,{image_base64}"
+                    )
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": json.dumps(user_payload, ensure_ascii=False)},
+                                {"type": "image_url", "image_url": {"url": img_url}},
+                            ],
+                        }
+                    )
+                else:
+                    messages.append(
+                        {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)}
+                    )
 
-    if gemini_key:
-        try:
-            model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
-            parts: List[Dict[str, Any]] = [
-                {"text": f"{SYSTEM_PROMPT}\n\nInput:\n{json.dumps(user_payload, ensure_ascii=False)}"}
-            ]
-            if image_base64:
-                b64_data = image_base64.split(",", 1)[-1]
-                parts.append(
-                    {"inline_data": {"mime_type": "image/jpeg", "data": b64_data}}
+                resp = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    response_format={"type": "json_object"},
+                    temperature=0.2,
                 )
-            with httpx.Client(timeout=timeout_sec) as client:
-                r = client.post(
-                    url,
-                    json={
-                        "contents": [{"parts": parts}],
-                        "generationConfig": {"responseMimeType": "application/json"},
-                    },
+                raw = resp.choices[0].message.content or "{}"
+                parsed = _parse_analysis_json(raw)
+                logger.info(
+                    "LLM success: provider=%s model=%s keys=%s verdict=%s",
+                    provider,
+                    model,
+                    list(parsed.keys()),
+                    parsed.get("verdict"),
                 )
-                r.raise_for_status()
-                data = r.json()
-                raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                parsed = json.loads(raw_text)
                 if not followup_allowed:
                     parsed["followup"] = None
                 result = validate_analysis_output(parsed, lang)
                 result["demo_mode"] = False
                 return result
-        except Exception:
-            pass
+            except Exception as exc:
+                fallback_reason = "timeout" if "timeout" in str(exc).lower() else "api_error"
+                logger.warning(
+                    "LLM failed (%s): %s: %s",
+                    "groq" if is_groq else "openai",
+                    type(exc).__name__,
+                    str(exc)[:200],
+                )
+
+    if gemini_key:
+        configured_model = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip()
+        candidate_models = [configured_model]
+        if "gemini-flash-latest" not in candidate_models:
+            candidate_models.append("gemini-flash-latest")
+
+        for model in candidate_models:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
+                parts: List[Dict[str, Any]] = [
+                    {"text": f"{SYSTEM_PROMPT}\n\nInput:\n{json.dumps(user_payload, ensure_ascii=False)}"}
+                ]
+                if image_base64:
+                    b64_data = image_base64.split(",", 1)[-1]
+                    parts.append(
+                        {"inline_data": {"mime_type": "image/jpeg", "data": b64_data}}
+                    )
+                with httpx.Client(timeout=timeout_sec) as client:
+                    r = client.post(
+                        url,
+                        json={
+                            "contents": [{"parts": parts}],
+                            "generationConfig": {"responseMimeType": "application/json"},
+                        },
+                    )
+                    if r.status_code == 404 and model != candidate_models[-1]:
+                        logger.warning("Gemini model %s returned 404, trying fallback model", model)
+                        continue
+                    r.raise_for_status()
+                    data = r.json()
+                    raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
+                    parsed = _parse_analysis_json(raw_text)
+                    logger.info(
+                        "LLM success: provider=gemini model=%s keys=%s verdict=%s",
+                        model,
+                        list(parsed.keys()),
+                        parsed.get("verdict"),
+                    )
+                    if not followup_allowed:
+                        parsed["followup"] = None
+                    result = validate_analysis_output(parsed, lang)
+                    result["demo_mode"] = False
+                    return result
+            except Exception as exc:
+                fallback_reason = "timeout" if "timeout" in str(exc).lower() else "api_error"
+                logger.warning(
+                    "LLM failed (gemini/%s): %s: %s",
+                    model,
+                    type(exc).__name__,
+                    str(exc)[:200],
+                )
 
     # Fallback / demo mode
+    logger.info("Using rule-based fallback analyzer: reason=%s", fallback_reason)
     result = _rule_based_analysis(
         safe_text,
         lang=lang,
@@ -311,6 +390,7 @@ def analyze_scam_input(
     if not followup_allowed:
         result["followup"] = None
     result["demo_mode"] = True
+    result["fallback_reason"] = fallback_reason
     return result
 
 
@@ -420,12 +500,12 @@ def _post_gemini(prompt: str, payload: Dict[str, Any], temperature: float) -> Di
     if not api_key:
         raise DrillModelError("missing_key")
 
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    configured = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip() or "gemini-flash-latest"
+    candidate_models = [configured]
+    if "gemini-flash-latest" not in candidate_models:
+        candidate_models.append("gemini-flash-latest")
+
     timeout_sec = float(os.getenv("LLM_TIMEOUT_SECONDS", "15"))
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={api_key}"
-    )
     body = {
         "contents": [
             {
@@ -443,15 +523,52 @@ def _post_gemini(prompt: str, payload: Dict[str, Any], temperature: float) -> Di
             "temperature": temperature,
         },
     }
-    try:
-        with httpx.Client(timeout=timeout_sec) as client:
-            response = client.post(url, json=body)
-            response.raise_for_status()
-            data = response.json()
-    except DrillModelError:
-        raise
-    except Exception as exc:
-        raise DrillModelError(_failure_reason(exc)) from exc
+
+    data = None
+    for model in candidate_models:
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent?key={api_key}"
+        )
+        try:
+            with httpx.Client(timeout=timeout_sec) as client:
+                response = client.post(url, json=body)
+                if response.status_code == 404 and model != candidate_models[-1]:
+                    logger.warning("Drill Gemini model %s returned 404, retrying %s", model, candidate_models[-1])
+                    continue
+                response.raise_for_status()
+                data = response.json()
+                break
+        except DrillModelError:
+            raise
+        except Exception as exc:
+            logger.warning("Drill Gemini error (%s): %s: %s", model, type(exc).__name__, str(exc)[:150])
+            groq_key = os.getenv("OPENAI_API_KEY", "").strip()
+            if groq_key.startswith("gsk_"):
+                try:
+                    groq_client = OpenAI(
+                        api_key=groq_key,
+                        base_url="https://api.groq.com/openai/v1",
+                        timeout=timeout_sec,
+                    )
+                    groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+                    resp = groq_client.chat.completions.create(
+                        model=groq_model,
+                        messages=[
+                            {"role": "system", "content": prompt},
+                            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+                        ],
+                        response_format={"type": "json_object"},
+                        temperature=temperature,
+                    )
+                    raw_groq = resp.choices[0].message.content or "{}"
+                    return _parse_json_object(raw_groq)
+                except Exception as groq_exc:
+                    logger.warning("Drill Groq fallback error: %s: %s", type(groq_exc).__name__, str(groq_exc)[:150])
+            raise DrillModelError(_failure_reason(exc)) from exc
+
+    if not data:
+        raise DrillModelError("unavailable")
 
     candidates = data.get("candidates") or []
     if not candidates:

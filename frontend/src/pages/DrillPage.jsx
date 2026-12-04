@@ -31,6 +31,8 @@ const COPY = {
     flagLabel: 'ध्यान देने योग्य संकेत:',
     tipLabel: 'सुझाव:',
     tryAnother: 'दूसरा अभ्यास करें',
+    turnLabel: 'चरण',
+    backupNote: 'बैकअप अभ्यास मोड (AI मॉडल उपलब्ध नहीं)',
   },
   en: {
     title: 'Practise Spotting Scams',
@@ -44,6 +46,8 @@ const COPY = {
     flagLabel: 'Warning sign to watch:',
     tipLabel: 'Safety tip:',
     tryAnother: 'Try Another Drill',
+    turnLabel: 'Turn',
+    backupNote: 'Offline practice backup used (AI model unavailable)',
   },
 }
 
@@ -54,19 +58,27 @@ export default function DrillPage() {
   const speech = useSpeech(lang)
 
   const [scenario, setScenario] = useState('fake_courier')
+  const [sessionId, setSessionId] = useState('')
   const [beat, setBeat] = useState(1)
   const [history, setHistory] = useState([])
   const [callerLine, setCallerLine] = useState('')
   const [reply, setReply] = useState('')
   const [debrief, setDebrief] = useState(null)
   const [outcome, setOutcome] = useState(null)
+  const [demoMode, setDemoMode] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const startDrill = async () => {
     setLoading(true)
     setDebrief(null)
     setOutcome(null)
+    setDemoMode(false)
     setHistory([])
+    setSessionId(
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : String(Date.now())
+    )
     try {
       const res = await runDrillStep({
         lang,
@@ -77,6 +89,7 @@ export default function DrillPage() {
       })
       setBeat(res.beat || 1)
       setCallerLine(res.caller_line || '')
+      setDemoMode(Boolean(res.demo_mode))
       if (res.caller_line) {
         setHistory([{ role: 'caller', text: res.caller_line }])
         speech.speak(res.caller_line)
@@ -103,6 +116,7 @@ export default function DrillPage() {
       setHistory(updatedHistory)
       setReply('')
       setOutcome(res.outcome)
+      setDemoMode(Boolean(res.demo_mode))
       setBeat(res.beat || beat + 1)
       if (res.done && res.debrief) {
         setDebrief(res.debrief)
@@ -122,6 +136,8 @@ export default function DrillPage() {
     setCallerLine('')
     setDebrief(null)
     setOutcome(null)
+    setDemoMode(false)
+    setSessionId('')
     setHistory([])
     setReply('')
     setBeat(1)
@@ -162,9 +178,12 @@ export default function DrillPage() {
       )}
 
       {callerLine && !debrief && (
-        <div className="card verdict-unsure">
-          <p style={{ fontWeight: 700, marginTop: 0 }}>{c.callerLabel}</p>
+        <div className="card verdict-unsure" data-session-id={sessionId}>
+          <p style={{ fontWeight: 700, marginTop: 0 }}>
+            {c.callerLabel} ({c.turnLabel} {beat} / 3)
+          </p>
           <p style={{ fontSize: '1.2rem', fontWeight: 700 }}>"{callerLine}"</p>
+          {demoMode && <p className="demo-note">ℹ️ {c.backupNote}</p>}
 
           <SpeechControls
             supported={speech.supported}

@@ -23,6 +23,7 @@ const COPY = {
     offlineFallbackReason: 'अभी AI सेवा उपलब्ध नहीं है।',
     offlineFallbackAction:
       'कृपया किसी अनजान लिंक पर क्लिक न करें और अपना OTP या PIN किसी को न बताएं। अपने बैंक के आधिकारिक नंबर पर कॉल करें।',
+    fallbackModeNote: 'बैकअप विश्लेषण मोड (AI सेवा अस्थायी रूप से उपलब्ध नहीं)',
   },
   en: {
     title: 'Check a Suspicious Message or Call',
@@ -41,6 +42,7 @@ const COPY = {
     offlineFallbackReason: 'The analysis service could not be reached right now.',
     offlineFallbackAction:
       'Do not click unknown links or share your OTP/PIN. Contact your bank using its official number.',
+    fallbackModeNote: 'Offline backup check used (AI model temporarily unavailable)',
   },
 }
 
@@ -184,6 +186,13 @@ export default function ScamCheckPage({ onNavigate }) {
           <p>
             <strong>{c.actionLabel}</strong> {result.card?.action}
           </p>
+
+          {result.demo_mode && (
+            <p className="demo-note" style={{ marginTop: '10px' }}>
+              ℹ️ {c.fallbackModeNote}
+              {result.fallback_reason ? ` (${result.fallback_reason})` : ''}
+            </p>
+          )}
 
           <SpeechControls
             supported={speech.supported}
