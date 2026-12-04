@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { LanguageProvider, useLanguage } from './context/LanguageContext'
+import DrillPage from './pages/DrillPage'
 import HomePage from './pages/HomePage'
+import RecoveryPage from './pages/RecoveryPage'
+import ScamCheckPage from './pages/ScamCheckPage'
 
 function AppShell() {
   const [page, setPage] = useState('home')
@@ -45,17 +48,9 @@ function AppShell() {
         )}
 
         {page === 'home' && <HomePage onNavigate={setPage} />}
-
-        {page !== 'home' && (
-          <div className="card">
-            <h2>
-              {page === 'analyze' && t.optAnalyzeTitle}
-              {page === 'recovery' && t.optRecoveryTitle}
-              {page === 'drill' && t.optDrillTitle}
-            </h2>
-            <p>{t.comingSoonNote}</p>
-          </div>
-        )}
+        {page === 'analyze' && <ScamCheckPage onNavigate={setPage} />}
+        {page === 'recovery' && <RecoveryPage />}
+        {page === 'drill' && <DrillPage />}
       </main>
     </div>
   )
