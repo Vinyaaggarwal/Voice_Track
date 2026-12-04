@@ -26,9 +26,14 @@ def _rule_based_analysis(
     lang: str,
     followup_allowed: bool,
     has_image: bool = False,
+    history: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Deterministic fallback analyzer when no LLM API key is configured or on LLM failure."""
-    lower = text.lower()
+    history_text = " ".join(
+        str(item.get("text", "")) for item in (history or []) if item.get("role") == "user"
+    )
+    combined_text = f"{history_text} {text}".strip()
+    lower = combined_text.lower()
 
     lost_money_kw = [
         "lost money", "debited", "deducted", "transferred", "paid", "scammed",
@@ -36,11 +41,11 @@ def _rule_based_analysis(
     ]
     offer_recovery = any(k in lower for k in lost_money_kw)
 
-    scam_indicators = [
+    # Strong, explicit scam signals -> immediate SCAM verdict
+    strong_scam_indicators = [
         ("otp", "OTP / PIN"),
         ("pin", "OTP / PIN"),
         ("cvv", "CVV"),
-        ("kyc", "KYC update"),
         ("blocked", "account block threat"),
         ("बंद हो", "account block threat"),
         ("suspend", "account suspension threat"),
@@ -50,27 +55,26 @@ def _rule_based_analysis(
         (".apk", "APK app download"),
         ("anydesk", "remote access app"),
         ("teamviewer", "remote access app"),
-        ("courier", "fake courier fee"),
-        ("parcel", "parcel hold"),
-        ("पार्सल", "parcel hold"),
-        ("कूरियर", "fake courier fee"),
         ("digital arrest", "digital arrest threat"),
-        ("police", "fake police/authority threat"),
-        ("cbi", "fake CBI/authority threat"),
-        ("customs", "fake customs threat"),
-        ("पुलिस", "fake police threat"),
         ("गिरफ्तार", "arrest threat"),
         ("lottery", "prize/lottery lure"),
-        ("prize", "prize/lottery lure"),
         ("लॉटरी", "prize/lottery lure"),
-        ("urgent", "urgency pressure"),
-        ("immediately", "urgency pressure"),
-        ("तुरंत", "urgency pressure"),
+        ("pay", "payment demand"),
+        ("fee", "fee demand"),
+        ("पैसे", "money demand"),
     ]
 
-    matched = [label for kw, label in scam_indicators if kw in lower]
+    # Ambiguous context keywords -> ask a clarifying follow-up first if allowed
+    ambiguous_topics = [
+        "courier", "parcel", "पार्सल", "कूरियर",
+        "kyc", "bank", "बैंक",
+        "police", "cbi", "customs", "पुलिस",
+    ]
 
-    if matched or offer_recovery:
+    matched_strong = [label for kw, label in strong_scam_indicators if kw in lower]
+    matched_ambiguous = any(kw in lower for kw in ambiguous_topics)
+
+    if matched_strong or offer_recovery or (matched_ambiguous and not followup_allowed):
         if lang == "hi":
             speak = (
                 "यह धोखाधड़ी हो सकती है। किसी भी अनजान लिंक पर क्लिक न करें और अपना OTP या PIN किसी को न बताएं।"
@@ -101,13 +105,14 @@ def _rule_based_analysis(
             )
             if offer_recovery:
                 speak = "This sounds like a scam. If you have already lost money, call 1930 immediately and contact your bank."
+            reasons = ", ".join(dict.fromkeys(matched_strong)) or "suspicious request"
             return validate_analysis_output(
                 {
                     "verdict": "scam",
                     "speak": speak,
                     "card": {
                         "title": "Possible Scam",
-                        "reason": f"Warning signs detected ({', '.join(dict.fromkeys(matched)) or 'suspicious payment request'}).",
+                        "reason": f"Warning signs detected ({reasons}).",
                         "action": (
                             "Call 1930 immediately and report to your bank's official helpline."
                             if offer_recovery
@@ -301,6 +306,7 @@ def analyze_scam_input(
         lang=lang,
         followup_allowed=followup_allowed,
         has_image=bool(image_base64),
+        history=history,
     )
     if not followup_allowed:
         result["followup"] = None

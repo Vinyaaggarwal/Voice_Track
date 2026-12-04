@@ -1,0 +1,35 @@
+{
+  "fictional_test_cases": [
+    {
+      "id": "tc-hi-kyc",
+      "lang": "hi",
+      "text": "आपका बैंक खाता आज रात बंद हो जाएगा। तुरंत इस लिंक पर क्लिक करके KYC अपडेट करें।",
+      "expected_verdict": "scam"
+    },
+    {
+      "id": "tc-en-courier",
+      "lang": "en",
+      "text": "Your courier parcel is on hold at customs. Pay Rs 50 immediately using this link to release it.",
+      "expected_verdict": "scam"
+    },
+    {
+      "id": "tc-en-statement",
+      "lang": "en",
+      "text": "Your monthly bank statement for November is ready in your official mobile banking app.",
+      "expected_verdict": "safe"
+    },
+    {
+      "id": "tc-hi-digital-arrest",
+      "lang": "hi",
+      "text": "मैं पुलिस साइबर सेल से बोल रहा हूँ। आपके नाम पर अवैध पार्सल मिला है, वीडियो कॉल पर बने रहें वरना गिरफ्तार किया जाएगा।",
+      "expected_verdict": "scam"
+    },
+    {
+      "id": "tc-en-lost-money",
+      "lang": "en",
+      "text": "I paid Rs 5000 on a fake courier link 10 minutes ago and money was debited.",
+      "expected_verdict": "scam",
+      "expected_offer_recovery": true
+    }
+  ]
+}
