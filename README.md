@@ -38,7 +38,7 @@ On Render, set the service like this. The app object is `app` inside `backend/ma
 | Build Command | `pip install -r requirements.txt` |
 | Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
 
-`render.yaml` records the same start command. An existing service keeps the command already saved in the dashboard until you change it there, then redeploy.
+`render.yaml` records the same start command. The service in the logs is still launching `uvicorn app.main:app --port $8080`. `app/main.py` accepts that command and, on Render, listens on `$PORT`. Push this change and redeploy. When you can, replace the dashboard start command with the one in the table so the port does not depend on that fallback.
 
 ### 2. Frontend (React + Vite)
 
