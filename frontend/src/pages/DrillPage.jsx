@@ -55,6 +55,7 @@ export default function DrillPage() {
 
   const [scenario, setScenario] = useState('fake_courier')
   const [beat, setBeat] = useState(1)
+  const [history, setHistory] = useState([])
   const [callerLine, setCallerLine] = useState('')
   const [reply, setReply] = useState('')
   const [debrief, setDebrief] = useState(null)
@@ -65,6 +66,7 @@ export default function DrillPage() {
     setLoading(true)
     setDebrief(null)
     setOutcome(null)
+    setHistory([])
     try {
       const res = await runDrillStep({
         lang,
@@ -76,6 +78,7 @@ export default function DrillPage() {
       setBeat(res.beat || 1)
       setCallerLine(res.caller_line || '')
       if (res.caller_line) {
+        setHistory([{ role: 'caller', text: res.caller_line }])
         speech.speak(res.caller_line)
       }
     } finally {
@@ -91,8 +94,13 @@ export default function DrillPage() {
         scenario,
         beat,
         utterance,
-        history: [],
+        history,
       })
+      const updatedHistory = [...history, { role: 'user', text: utterance }]
+      if (res.caller_line) {
+        updatedHistory.push({ role: 'caller', text: res.caller_line })
+      }
+      setHistory(updatedHistory)
       setReply('')
       setOutcome(res.outcome)
       setBeat(res.beat || beat + 1)
@@ -114,6 +122,7 @@ export default function DrillPage() {
     setCallerLine('')
     setDebrief(null)
     setOutcome(null)
+    setHistory([])
     setReply('')
     setBeat(1)
   }

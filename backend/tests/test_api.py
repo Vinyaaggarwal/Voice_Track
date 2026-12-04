@@ -93,7 +93,8 @@ def test_recovery_flow_and_redaction():
     assert "[REDACTED_NUMBER]" in last_res["summary"]["english"]
 
 
-def test_drill_flow():
+def test_drill_flow(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     start = _request(
         "POST",
         "/api/drill",
@@ -103,23 +104,36 @@ def test_drill_flow():
     assert start.json()["caller_line"]
     assert start.json()["done"] is False
 
-    reply = _request(
-        "POST",
-        "/api/drill",
-        json={
-            "lang": "en",
-            "scenario": "fake_courier",
-            "beat": 1,
-            "utterance": "No, this is a scam, I will not pay.",
-        },
-    )
-    assert reply.status_code == 200
-    assert reply.json()["outcome"] == "refused"
-    assert reply.json()["done"] is True
-    assert reply.json()["debrief"]["tip"]
+    history = [{"role": "caller", "text": start.json()["caller_line"]}]
+    beat = start.json()["beat"]
+    last = None
+    for _ in range(3):
+        utterance = "No, this is a scam, I will not pay."
+        reply = _request(
+            "POST",
+            "/api/drill",
+            json={
+                "lang": "en",
+                "scenario": "fake_courier",
+                "beat": beat,
+                "utterance": utterance,
+                "history": history,
+            },
+        )
+        assert reply.status_code == 200
+        last = reply.json()
+        assert last["outcome"] == "refused"
+        history.append({"role": "user", "text": utterance})
+        if last.get("caller_line"):
+            history.append({"role": "caller", "text": last["caller_line"]})
+        beat = last["beat"]
+
+    assert last["done"] is True
+    assert last["debrief"]["tip"]
 
 
-def test_transcribe_demo_fallback():
+def test_transcribe_demo_fallback(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "")
     res = _request(
         "POST",
         "/api/transcribe",

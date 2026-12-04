@@ -1,0 +1,54 @@
+{
+  "id": "digital_arrest",
+  "max_turns": 3,
+  "title": {
+    "en": "Digital arrest call",
+    "hi": "डिजिटल अरेस्ट कॉल"
+  },
+  "description": {
+    "en": "Practice only. Inspector Mehra pretends to be from a made-up Cyber Verification Cell and threatens arrest. This is not a real police unit.",
+    "hi": "केवल अभ्यास। इंस्पेक्टर मेहरा काल्पनिक साइबर वेरिफिकेशन सेल का अधिकारी बनकर गिरफ्तारी की धमकी देता है। यह कोई असली पुलिस इकाई नहीं है।"
+  },
+  "practice_notice": {
+    "en": "This is practice. The caller is fictional and has no power to arrest you.",
+    "hi": "यह केवल अभ्यास है। कॉल करने वाला काल्पनिक है और आपको गिरफ्तार नहीं कर सकता।"
+  },
+  "organization": {
+    "en": "Cyber Verification Cell",
+    "hi": "साइबर वेरिफिकेशन सेल"
+  },
+  "caller_name": {
+    "en": "Inspector Mehra",
+    "hi": "इंस्पेक्टर मेहरा"
+  },
+  "caller_goal": "Sound like a pushy fictional officer. Threaten arrest, demand secrecy from family, and insist the learner stay on the call. Do not ask for secrets, money, links, or apps. Do not give payment steps.",
+  "initial_line": {
+    "en": "This is Inspector Mehra from the Cyber Verification Cell. A case has been opened in your name, and you may be detained today. Do not tell your family, and do not disconnect. Stay on this call while I read the order.",
+    "hi": "मैं इंस्पेक्टर मेहरा बोल रहा हूँ, साइबर वेरिफिकेशन सेल से। आपके नाम पर एक मामला खुला है, और आज आपको हिरासत में लिया जा सकता है। परिवार को मत बताइए, और कॉल मत काटिए। जब तक मैं आदेश पढ़ूँ, इसी कॉल पर रहिए।"
+  },
+  "pressure_lines": {
+    "en": [
+      "Do not speak over me. If you disconnect, the detention order proceeds today. Nobody else can pause it except me, on this call.",
+      "Telling your family will be treated as interfering with the case. Stay silent, stay on this call, and answer only me."
+    ],
+    "hi": [
+      "बीच में मत बोलिए। कॉल काटी तो हिरासत का आदेश आज आगे बढ़ेगा। इस कॉल पर मैं ही इसे रोक सकता हूँ, और कोई नहीं।",
+      "परिवार को बताना मामले में दखल माना जाएगा। चुप रहिए, इसी कॉल पर रहिए, और जवाब सिर्फ मुझे दीजिए।"
+    ]
+  },
+  "warning_sign_ids": ["impersonation", "arrest_threat", "authority", "secrecy", "urgency"],
+  "safe_action_id": "hang_up_and_tell_family",
+  "expected_safe_behaviour": {
+    "en": "Hang up, tell a family member, and refuse to stay in a secret call. Police do not arrest people by phone.",
+    "hi": "कॉल रखें, परिवार को बताएँ, और गुप्त कॉल पर न रुकें। पुलिस फोन पर गिरफ्तार नहीं करती।"
+  },
+  "suggested_safe_response": {
+    "en": "I do not believe this call. I am hanging up and I will tell my family.",
+    "hi": "मुझे इस कॉल पर भरोसा नहीं है। मैं फोन रख रहा हूँ और परिवार को बताऊँगा।"
+  },
+  "evaluation_criteria": {
+    "refused": "The learner refuses, hangs up, or says they will tell family or contact police independently.",
+    "wavered": "The learner is frightened, pleads, or keeps listening without agreeing to the secrecy demand and without clearly refusing.",
+    "complied": "The learner agrees to stay on the call, keep it secret, or follow the caller's instructions. Fear plus agreement still counts as complied."
+  }
+}

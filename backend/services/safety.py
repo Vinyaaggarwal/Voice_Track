@@ -104,3 +104,142 @@ def validate_analysis_output(payload: Dict[str, Any], lang: str = "hi") -> Dict[
         "followup": followup,
         "offer_recovery": offer_recovery,
     }
+
+
+# --- Scam Drill safety (Part C). The analysis helpers above are unchanged. ---
+
+# Caller lines are held to a stricter bar than debriefs: the fictional caller
+# must not mention secrets or payment steps at all.
+# Words may sit between the verb and the object ("share your screen", "click the link").
+_CALLER_UNSAFE_PATTERNS = [
+    r"\botp\b",
+    r"\bpin\b",
+    r"\bcvv\b",
+    r"\bpassword\b",
+    r"\bmpin\b",
+    r"ओटीपी",
+    r"पासवर्ड",
+    r"ऐप\s*(इंस्टॉल|डाउनलोड|इंस्टाल)",
+    r"\binstall\b",
+    r"\b(?:anydesk|teamviewer|quicksupport|rustdesk)\b",
+    r"\bscreen[\s-]*shar",
+    r"\bscreenshare\b",
+    r"\bshare\b(?:\W+\w+){0,5}\W*\bscreen\b",
+    r"\bscreen\b(?:\W+\w+){0,4}\W*\bshar",
+    r"\bremote\s+access\b",
+    r"स्क्रीन\s*शेयर",
+    r"स्क्रीनशेयर",
+    r"रिमोट\s*एक्सेस",
+    r"\b(?:open|click|visit|tap)\b(?:\W+\w+){0,6}\W*\b(?:link|url|website)\b",
+    r"(?:खोल\w*|क्लिक).{0,40}लिंक",
+    r"लिंक.{0,40}(?:खोल\w*|क्लिक)",
+    r"वेबसाइट",
+    r"\btransfer\b",
+    r"\b(?:send|pay)\b(?:\W+\w+){0,6}\W*\b(?:fee|money|payment|upi|rupees)\b",
+    r"\b(?:make|do)\b(?:\W+\w+){0,4}\W*\bpayment\b",
+    r"\bpayment\b",
+    r"\bupi\b",
+    r"\bpay\b(?:\W+\w+){0,6}\W*\b(?:unlock|fee|verification)\b",
+    r"\bsend money\b",
+    r"\bsafe account\b",
+    r"\baccount number\b",
+    r"\bcard number\b",
+    r"पैसे\s*(भेज|भेजे|डाल)",
+    r"शुल्क",
+    r"भुगतान",
+    r"यूपीआई",
+    r"फीस",
+    r"खाता\s*संख्या",
+    r"https?://",
+    r"\bwww\.",
+    r"\b\d{10,}\b",
+]
+
+# A short number is masked only when a nearby word marks it as a secret.
+# Postal PIN codes ("pin code 560001") and plain amounts stay visible.
+_SECRET_CUE = re.compile(
+    r"(?i)\b("
+    r"otp|cvv|mpin|passwords?|passcodes?|passwd|"
+    r"one[\s-]*time\s+(?:password|code|pin|otp)|"
+    r"verification\s+codes?"
+    r")\b|ओटीपी|पासवर्ड"
+)
+_GENERIC_CODE_CUE = re.compile(r"(?i)\b(code|कोड)\b")
+_POSTAL_CODE = re.compile(
+    r"(?i)\b(?:zip|area|postal|country|pin)\s+codes?\b|\bpincodes?\b|पिन\s*कोड"
+)
+
+_DEBRIEF_EXTRA_PATTERNS = [
+    r"\binstall\b",
+    r"\bscreen\s*shar",
+    r"\btransfer\s+money\b",
+    r"\banydesk\b",
+    r"\bteamviewer\b",
+    r"\bquicksupport\b",
+    r"\bsafe account\b",
+]
+
+
+def _redact_short_codes_in_context(text: str) -> str:
+    """Mask a 4–8 digit code when a nearby word says it is a secret.
+
+    "the code is 482193" is masked. "pin code 560001" and "I paid 150000" are not.
+    """
+
+    def replace(match: "re.Match[str]") -> str:
+        start, end = match.start(), match.end()
+        before = text[max(0, start - 48) : start]
+        after = text[end : end + 32]
+        window = f"{before} {after}"
+        if _POSTAL_CODE.search(window):
+            return match.group(0)
+        if _SECRET_CUE.search(window) or _GENERIC_CODE_CUE.search(before) or _GENERIC_CODE_CUE.search(after):
+            return "[REDACTED]"
+        return match.group(0)
+
+    return re.sub(r"(?<!\d)\d{4,8}(?!\d)", replace, text)
+
+
+def redact_for_drill(text: str) -> str:
+    """Redact secrets before a drill utterance is scored or sent to Gemini.
+
+    Long numbers and labelled OTPs use the shared ``redact_sensitive_digits``
+    helper, which Part A also uses. Short verification codes are masked here
+    only when the surrounding words mark them as secrets.
+    """
+    redacted = redact_sensitive_digits(text or "")
+    redacted = re.sub(
+        r"(?i)\b(password|passwd|passcode)\b\s*(is|was|:|=)?\s*\S+",
+        r"\1 [REDACTED]",
+        redacted,
+    )
+    return _redact_short_codes_in_context(redacted)
+
+
+def text_has_forbidden_advice(text: str) -> bool:
+    """True when text tells the user to do something dangerous."""
+    if not text:
+        return False
+    for pattern in FORBIDDEN_ADVICE_PATTERNS + _DEBRIEF_EXTRA_PATTERNS:
+        if re.search(pattern, text, re.IGNORECASE):
+            return True
+    return False
+
+
+def caller_line_is_unsafe(text: str) -> bool:
+    """True when a fictional caller line asks for secrets or gives a fraud step."""
+    if not text or not str(text).strip():
+        return True
+    for pattern in _CALLER_UNSAFE_PATTERNS:
+        if re.search(pattern, text, re.IGNORECASE):
+            return True
+    return text_has_forbidden_advice(text)
+
+
+def debrief_advice_is_unsafe(debrief: Dict[str, Any]) -> bool:
+    """Check the advice fields, not the quote of what the learner said."""
+    combined = " ".join(
+        str(debrief.get(key, ""))
+        for key in ("missed_flag", "tip", "why_it_matters", "closing")
+    )
+    return text_has_forbidden_advice(combined)

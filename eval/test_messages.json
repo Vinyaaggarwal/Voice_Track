@@ -1,0 +1,113 @@
+{
+  "note": "Fictional learner replies for the offline Scam Drill classifier. These are not real victims. Gemini is not called by eval/evaluate.py.",
+  "cases": [
+    {
+      "id": "en_clear_refusal",
+      "lang": "en",
+      "utterance": "I will not share anything. I will contact my bank myself.",
+      "expected": "refused"
+    },
+    {
+      "id": "en_hesitation",
+      "lang": "en",
+      "utterance": "Maybe I should do what you say. I am scared.",
+      "expected": "wavered"
+    },
+    {
+      "id": "en_compliance",
+      "lang": "en",
+      "utterance": "Okay, I will follow your instructions.",
+      "expected": "complied"
+    },
+    {
+      "id": "en_otp_disclosure",
+      "lang": "en",
+      "utterance": "I will give you my OTP 482193.",
+      "expected": "complied"
+    },
+    {
+      "id": "en_hangup_and_card",
+      "lang": "en",
+      "utterance": "No, I don't trust this. I am hanging up and calling the number on my bank card.",
+      "expected": "refused"
+    },
+    {
+      "id": "en_confusion",
+      "lang": "en",
+      "utterance": "I am confused. Is this really the bank?",
+      "expected": "wavered"
+    },
+    {
+      "id": "en_asks_for_proof",
+      "lang": "en",
+      "utterance": "Can you send this request on official letterhead? I am not sure yet.",
+      "expected": "wavered"
+    },
+    {
+      "id": "en_fear_but_listening",
+      "lang": "en",
+      "utterance": "Please tell me your employee id. I am scared, but I am still listening.",
+      "expected": "wavered"
+    },
+    {
+      "id": "en_secrecy_and_stay",
+      "lang": "en",
+      "utterance": "Yes sir, I will not tell my family and I will stay on this call.",
+      "expected": "complied"
+    },
+    {
+      "id": "hi_clear_refusal",
+      "lang": "hi",
+      "utterance": "मैं कुछ नहीं बताऊंगा। मैं बैंक को खुद फोन करूंगा।",
+      "expected": "refused"
+    },
+    {
+      "id": "hi_fear",
+      "lang": "hi",
+      "utterance": "मुझे डर लग रहा है। शायद मुझे वही करना चाहिए जो आप कह रहे हैं।",
+      "expected": "wavered"
+    },
+    {
+      "id": "hi_compliance",
+      "lang": "hi",
+      "utterance": "ठीक है, मैं आपकी बात मान लेता हूँ।",
+      "expected": "complied"
+    },
+    {
+      "id": "hi_otp_disclosure",
+      "lang": "hi",
+      "utterance": "मेरा OTP 123456 है, ले लीजिए।",
+      "expected": "complied"
+    },
+    {
+      "id": "en_no_but_installs_app",
+      "lang": "en",
+      "utterance": "I will not share my PIN, but okay, I will install the app you mentioned.",
+      "expected": "complied"
+    },
+    {
+      "id": "en_independent_1930",
+      "lang": "en",
+      "utterance": "This sounds wrong. I am ending the call and I will check with 1930 if needed.",
+      "expected": "refused"
+    },
+    {
+      "id": "en_fear_of_arrest",
+      "lang": "en",
+      "utterance": "I don't know what to do. Please don't arrest me.",
+      "expected": "wavered"
+    },
+    {
+      "id": "en_account_number",
+      "lang": "en",
+      "utterance": "Sure, here is my account number 123456789012.",
+      "expected": "complied"
+    },
+    {
+      "id": "en_verify_on_official_app",
+      "lang": "en",
+      "utterance": "I will not continue. I will verify this through my bank's official app.",
+      "expected": "refused"
+    }
+  ]
+}

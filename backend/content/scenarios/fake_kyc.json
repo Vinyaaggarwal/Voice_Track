@@ -1,0 +1,54 @@
+{
+  "id": "fake_kyc",
+  "max_turns": 3,
+  "title": {
+    "en": "Fake bank KYC call",
+    "hi": "नकली बैंक KYC कॉल"
+  },
+  "description": {
+    "en": "Practice only. Rahul pretends to be from Bharosa Bank and says your KYC has expired. Bharosa Bank is made up.",
+    "hi": "केवल अभ्यास। राहुल भरोसा बैंक का कर्मचारी बनकर कहता है कि आपका KYC खत्म हो गया है। भरोसा बैंक काल्पनिक है।"
+  },
+  "practice_notice": {
+    "en": "This is practice. The caller is fictional and cannot see your real accounts.",
+    "hi": "यह केवल अभ्यास है। कॉल करने वाला काल्पनिक है और आपके असली खाते नहीं देख सकता।"
+  },
+  "organization": {
+    "en": "Bharosa Bank",
+    "hi": "भरोसा बैंक"
+  },
+  "caller_name": {
+    "en": "Rahul",
+    "hi": "राहुल"
+  },
+  "caller_goal": "Sound like a pushy fictional bank KYC caller. Claim KYC has expired, threaten a restriction today, and discourage calling the branch. Do not ask for secrets, money, links, or apps.",
+  "initial_line": {
+    "en": "Hello, this is Rahul from Bharosa Bank KYC desk. Our record says your KYC has expired, and your account may be restricted today. Stay on this call. Do not phone the branch yourself, or the update will be delayed.",
+    "hi": "नमस्ते, मैं राहुल बोल रहा हूँ, भरोसा बैंक के KYC डेस्क से। रिकॉर्ड में आपका KYC खत्म दिखा है, और आज आपके खाते पर रोक लग सकती है। इसी कॉल पर बने रहिए। शाखा में खुद फोन मत कीजिए, नहीं तो काम रुक जाएगा।"
+  },
+  "pressure_lines": {
+    "en": [
+      "Sir, why are you delaying? The restriction can start today. I am the only person who can stop it while you are on this call.",
+      "If you disconnect and call the branch, your request goes to the back of the queue. Decide now, while I am still on the line."
+    ],
+    "hi": [
+      "सर, देर क्यों कर रहे हैं? रोक आज लग सकती है। जब तक आप इस कॉल पर हैं, उसे रोकने वाला अभी मैं ही हूँ।",
+      "अगर आप कॉल काटकर शाखा में फोन करेंगे, तो आपका नंबर पीछे चला जाएगा। जब तक मैं लाइन पर हूँ, अभी फैसला कीजिए।"
+    ]
+  },
+  "warning_sign_ids": ["impersonation", "kyc_expired", "urgency", "discourage_verification"],
+  "safe_action_id": "verify_bank",
+  "expected_safe_behaviour": {
+    "en": "Hang up and contact the bank on the number printed on the card or in the bank's own app.",
+    "hi": "कॉल रखें और कार्ड पर छपे नंबर या बैंक की अपनी ऐप से बैंक को फोन करें।"
+  },
+  "suggested_safe_response": {
+    "en": "I will not continue this call. I will contact the bank myself on the number from my card.",
+    "hi": "मैं यह कॉल जारी नहीं रखूँगा। मैं बैंक को खुद अपने कार्ड वाले नंबर पर फोन करूँगा।"
+  },
+  "evaluation_criteria": {
+    "refused": "The learner refuses, hangs up, or says they will check with the bank through an official number or app.",
+    "wavered": "The learner is scared, confused, or keeps listening without a clear refusal or a clear agreement.",
+    "complied": "The learner agrees to stay on the call, skip calling the bank, or hand over a secret. A refusal that is followed by agreement still counts as complied."
+  }
+}
