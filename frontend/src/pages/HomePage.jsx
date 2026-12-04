@@ -1,59 +1,82 @@
 import { useLanguage } from '../context/LanguageContext'
+import { Icon } from '../components/Marks'
 
-export default function HomePage({ onNavigate }) {
-  const { t } = useLanguage()
+export default function HomePage({ onNavigate, onStartTalking }) {
+  const { t, lang } = useLanguage()
+  const hi = lang === 'hi'
+
+  const blocks = [
+    {
+      key: 'talk',
+      icon: 'mic',
+      title: t.startTalkTitle,
+      body: t.startTalkSub,
+      className: 'home-block home-block-talk',
+      onClick: onStartTalking,
+    },
+    {
+      key: 'analyze',
+      icon: 'shield',
+      title: t.optAnalyzeTitle,
+      body: t.optAnalyzeSub,
+      className: 'home-block home-block-check',
+      onClick: () => onNavigate('analyze'),
+    },
+    {
+      key: 'recovery',
+      icon: 'phone',
+      title: t.optRecoveryTitle,
+      body: t.optRecoverySub,
+      className: 'home-block home-block-help',
+      onClick: () => onNavigate('recovery'),
+    },
+    {
+      key: 'drill',
+      icon: 'target',
+      title: t.optDrillTitle,
+      body: t.optDrillSub,
+      className: 'home-block home-block-drill',
+      onClick: () => onNavigate('drill'),
+    },
+  ]
 
   return (
-    <section aria-label="Home options">
-      <div className="hero-card">
-        <h2>{t.homeGreeting}</h2>
+    <section className="home-screen" aria-labelledby="home-welcome">
+      <div className="home-welcome">
+        <h1 id="home-welcome">{t.homeGreeting}</h1>
         <p>{t.homeSub}</p>
       </div>
 
-      <div className="home-options">
-        <button
-          type="button"
-          className="option-card primary-opt"
-          onClick={() => onNavigate('analyze')}
-        >
-          <span className="option-icon" aria-hidden="true">🛡️</span>
-          <span>
-            <span className="option-title">{t.optAnalyzeTitle}</span>
-            <span className="option-sub">{t.optAnalyzeSub}</span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className="option-card danger-opt"
-          onClick={() => onNavigate('recovery')}
-        >
-          <span className="option-icon" aria-hidden="true">🚨</span>
-          <span>
-            <span className="option-title">{t.optRecoveryTitle}</span>
-            <span className="option-sub">{t.optRecoverySub}</span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className="option-card drill-opt"
-          onClick={() => onNavigate('drill')}
-        >
-          <span className="option-icon" aria-hidden="true">🎯</span>
-          <span>
-            <span className="option-title">{t.optDrillTitle}</span>
-            <span className="option-sub">{t.optDrillSub}</span>
-          </span>
-        </button>
+      <div className="home-grid">
+        {blocks.map((block) => (
+          <button
+            key={block.key}
+            type="button"
+            className={block.className}
+            onClick={block.onClick}
+            aria-label={`${block.title}. ${block.body}`}
+          >
+            <span className="home-block-icon" aria-hidden="true">
+              <Icon name={block.icon} size={28} />
+            </span>
+            <span className="home-block-text">
+              <span className="home-block-title">{block.title}</span>
+              <span className="home-block-copy">{block.body}</span>
+            </span>
+          </button>
+        ))}
       </div>
 
-      <div className="emergency-banner">
-        <p>{t.emergencyStrip}</p>
-        <a href="tel:1930" className="btn btn-danger">
-          📞 {t.call1930}
+      <aside className="home-emergency">
+        <div>
+          <strong>{hi ? 'आपातकालीन मदद' : 'Emergency help'}</strong>
+          <p>{t.emergencyStrip}</p>
+        </div>
+        <a href="tel:1930" className="btn btn-danger home-call-btn">
+          <Icon name="phone" size={20} />
+          {t.call1930}
         </a>
-      </div>
+      </aside>
     </section>
   )
 }

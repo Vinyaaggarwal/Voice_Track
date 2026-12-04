@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import * as api from '../services/api'
 import { makeListener, say } from '../voice/audio'
 import { openTurn } from '../voice/turn'
 import { advance, home } from '../voice/conversation'
 import { command } from '../voice/intents'
+import { Icon, Signal } from './Marks'
 
 const ui = {
   en: {
@@ -28,7 +29,7 @@ function actionLink(state) {
   return state?.action === 'portal' ? 'https://cybercrime.gov.in/' : 'tel:1930'
 }
 
-export default function VoiceGuide({ lang, enabled, page, onView, onExit, titles }) {
+const VoiceGuide = forwardRef(function VoiceGuide({ lang, enabled, page, onView, onExit, titles }, ref) {
   const [view, setView] = useState(null)
   const [phase, setPhase] = useState('paused')
   const [notice, setNotice] = useState('')
@@ -39,6 +40,7 @@ export default function VoiceGuide({ lang, enabled, page, onView, onExit, titles
   const listening = useRef(null)
   const activeTurn = useRef(null)
   const c = ui[lang]
+  const hi = lang === 'hi'
 
   function close() {
     live.current?.abort()
@@ -156,18 +158,25 @@ export default function VoiceGuide({ lang, enabled, page, onView, onExit, titles
     }
   }
 
-  if (!enabled) return page === 'home' ? (
-    <button className="btn btn-primary voice-start" onClick={() => run(home(lang))}>
-      <span aria-hidden="true">🎙️</span> {c.start} {lang === 'hi' && <small>/ Start talking</small>}
-    </button>
-  ) : null
+  useImperativeHandle(ref, () => ({
+    start: () => run(home(lang)),
+  }), [lang])
+
+  if (!enabled) return null
+
   return (
-    <section className="card voice-conversation" aria-label={titles[page]}>
-      <h2>{titles[page]}</h2>
-      <p role="status">{c[phase]}</p>
-      {heard && <p className="voice-heard">{c.heard}: {heard}</p>}
+    <section className="voice-conversation" aria-label={titles[page]}>
+      <div className="voice-session-top">
+        <p className="session-label"><Icon name="mic" size={18}/>{hi ? 'बातचीत' : 'Voice session'}</p>
+        <p className="voice-state" role="status">
+          <Signal active={phase === 'speaking' || phase === 'listening'}/>
+          {c[phase]}
+        </p>
+      </div>
+      <h1>{titles[page]}</h1>
+      {heard && <p className="voice-heard"><strong>{c.heard}</strong> {heard}</p>}
       <p className="voice-prompt">{view?.prompt}</p>
-      {notice && <p role="alert">{notice}</p>}
+      {notice && <p className="error-banner" role="alert">{notice}</p>}
       {view?.action && <a className="btn btn-danger" href={actionLink(view)}>{c[view.action]}</a>}
       <div className="action-row">
         {phase === 'speaking' && <button className="btn btn-primary" onClick={() => activeTurn.current?.interrupt()}>{c.talk}</button>}
@@ -176,4 +185,6 @@ export default function VoiceGuide({ lang, enabled, page, onView, onExit, titles
       </div>
     </section>
   )
-}
+})
+
+export default VoiceGuide

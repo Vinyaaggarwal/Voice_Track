@@ -1,4 +1,5 @@
 import { useLanguage } from '../context/LanguageContext'
+import { Icon } from './Marks'
 
 const LABELS = {
   hi: {
@@ -28,19 +29,19 @@ export default function SpeechControls({
   if (!supported) return null
 
   return (
-    <div className="speech-controls" role="group" aria-label="Voice playback controls">
+    <div className="speech-controls" role="group" aria-label={lang === 'hi' ? 'आवाज़ के विकल्प' : 'Voice playback controls'}>
       <button
         type="button"
         className="btn btn-secondary"
         onClick={onReplay}
         disabled={!hasText}
       >
-        🔊 {l.replay}
+        <Icon name="volume" size={17}/>{l.replay}
       </button>
 
       {isSpeaking && (
         <button type="button" className="btn btn-danger" onClick={onStop}>
-          ⏹️ {l.stop}
+          <Icon name="stop" size={16}/>{l.stop}
         </button>
       )}
 
@@ -50,7 +51,7 @@ export default function SpeechControls({
         onClick={() => onToggleSlow(!slowMode)}
         aria-pressed={slowMode}
       >
-        🐢 {l.slow} {slowMode ? '✓' : ''}
+        <Icon name={slowMode ? 'check' : 'speed'} size={17}/>{l.slow}
       </button>
     </div>
   )

@@ -1,45 +1,50 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 const LanguageContext = createContext(null)
 
 const UI_COPY = {
   hi: {
-    brand: 'स्कैमसाथी (ScamSaathi)',
-    tagline: 'आपका सुरक्षित डिजिटल साथी',
-    backHome: '← होम पर जाएं',
-    homeGreeting: 'नमस्ते! आज मैं आपकी क्या मदद कर सकता हूँ?',
-    homeSub: 'अपनी पसंद का विकल्प चुनें। आप बोलकर या लिखकर बात कर सकते हैं।',
-    optAnalyzeTitle: 'क्या यह धोखाधड़ी है?',
-    optAnalyzeSub: 'संदिग्ध मैसेज, लिंक या फोन कॉल की जांच करें',
-    optRecoveryTitle: 'मेरे पैसे चले गए हैं — मदद करें',
-    optRecoverySub: 'तुरंत 1930 सहायता और शिकायत सारांश पाएं',
+    brand: 'स्कैमसाथी',
+    brandLatin: 'ScamSaathi',
+    tagline: 'आपका व्यक्तिगत डिजिटल सुरक्षा सहायक',
+    backHome: 'होम पर जाएं',
+    homeGreeting: 'आज मैं आपकी कैसे मदद कर सकता हूँ?',
+    homeSub: 'नीचे से एक विकल्प चुनें। आप हिंदी या अंग्रेज़ी में बोल या लिख सकते हैं।',
+    startTalkTitle: 'बात शुरू करें',
+    startTalkSub: 'अपने डिजिटल सुरक्षा सहायक से बात करें।',
+    optAnalyzeTitle: 'संदिग्ध मैसेज जाँचें',
+    optAnalyzeSub: 'जांचें कि कोई मैसेज, लिंक या फोन कॉल धोखाधड़ी है या नहीं।',
+    optRecoveryTitle: 'मेरे पैसे चले गए हैं',
+    optRecoverySub: 'तुरंत मार्गदर्शन लें और अगला कदम जानें।',
     optDrillTitle: 'धोखाधड़ी पहचानना सीखें',
-    optDrillSub: 'नकली कॉल के साथ सुरक्षित अभ्यास करें',
-    emergencyStrip: 'तुरंत मदद चाहिए? राष्ट्रीय साइबर हेल्पलाइन 1930 पर कॉल करें',
+    optDrillSub: 'सुरक्षित माहौल में नकली कॉल का अभ्यास करें।',
+    emergencyStrip: 'पैसे अभी कट गए? राष्ट्रीय साइबर हेल्पलाइन 1930 पर कॉल करें।',
     call1930: '1930 पर कॉल करें',
-    comingSoonNote: 'यह स्क्रीन अगले चरण में पूरी तरह जुड़ जाएगी।',
   },
   en: {
     brand: 'ScamSaathi',
-    tagline: 'Your Voice-Based Digital Safety Companion',
-    backHome: '← Back to Home',
-    homeGreeting: 'Hello! How can I help you stay safe today?',
+    brandLatin: 'ScamSaathi',
+    tagline: 'Your Personal Digital Safety Assistant',
+    backHome: 'Back to home',
+    homeGreeting: 'How can we help you today?',
     homeSub: 'Choose an option below. You can speak or type in Hindi or English.',
-    optAnalyzeTitle: 'Check a suspicious message or call',
-    optAnalyzeSub: 'क्या यह धोखाधड़ी है? — Verify SMS, WhatsApp, or phone calls',
-    optRecoveryTitle: "I've lost money – Help me",
-    optRecoverySub: 'मेरे पैसे चले गए हैं — Immediate 1930 guidance & complaint summary',
-    optDrillTitle: 'Practise spotting scams',
-    optDrillSub: 'धोखाधड़ी पहचानना सीखें — Safe practice with a mock scam call',
-    emergencyStrip: 'Lost money just now? Call India Cyber Helpline 1930 immediately',
+    startTalkTitle: 'Start Talking',
+    startTalkSub: 'Speak with your digital safety assistant.',
+    optAnalyzeTitle: 'Check a Suspicious Message',
+    optAnalyzeSub: 'Check whether a message, link or phone call is a scam.',
+    optRecoveryTitle: "I've Lost Money",
+    optRecoverySub: 'Get immediate guidance and learn what to do next.',
+    optDrillTitle: 'Practise Spotting Scams',
+    optDrillSub: 'Practise handling realistic scam calls safely.',
+    emergencyStrip: 'Lost money just now? Call India’s cyber helpline 1930.',
     call1930: 'Call 1930',
-    comingSoonNote: 'This screen will be wired in the next step.',
   },
 }
 
 export function LanguageProvider({ children }) {
   const [lang, setLang] = useState('hi')
   const t = UI_COPY[lang] || UI_COPY.hi
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t }}>

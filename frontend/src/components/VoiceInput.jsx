@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { transcribeAudio } from '../services/api'
+import { Icon, Signal } from './Marks'
 
 const COPY = {
   hi: {
@@ -42,6 +43,7 @@ export default function VoiceInput({
   submitLabel,
   placeholder,
   disabled = false,
+  allowEmpty = false,
 }) {
   const { lang } = useLanguage()
   const c = COPY[lang] || COPY.hi
@@ -118,7 +120,7 @@ export default function VoiceInput({
 
   const handleFormSubmit = (e) => {
     e.preventDefault()
-    if (!value.trim() || disabled || isRecording || isTranscribing) return
+    if ((!value.trim() && !allowEmpty) || disabled || isRecording || isTranscribing) return
     onSubmit(value.trim())
   }
 
@@ -132,7 +134,7 @@ export default function VoiceInput({
             onClick={startRecording}
             disabled={disabled || isTranscribing}
           >
-            🎤 {c.tapSpeak}
+            <Icon name="mic" size={21}/>{c.tapSpeak}
           </button>
         ) : (
           <button
@@ -140,13 +142,13 @@ export default function VoiceInput({
             className="btn btn-danger record-btn recording-pulse"
             onClick={stopRecording}
           >
-            ⏹️ {c.stopRecord}
+            <Icon name="stop" size={19}/>{c.stopRecord}
           </button>
         )}
       </div>
 
-      {isRecording && <p className="status-pill status-rec">● {c.recording}</p>}
-      {isTranscribing && <p className="status-pill status-proc">⏳ {c.transcribing}</p>}
+      {isRecording && <p className="status-pill status-rec" role="status"><Signal active/>{c.recording}</p>}
+      {isTranscribing && <p className="status-pill status-proc" role="status"><span className="busy-indicator"/>{c.transcribing}</p>}
       {micError && <p className="error-banner" role="alert">{micError}</p>}
       {demoNote && <p className="demo-note">{demoNote}</p>}
 
@@ -156,14 +158,15 @@ export default function VoiceInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder || c.placeholder}
         disabled={disabled || isTranscribing}
-        aria-label="Message or transcript input"
+        aria-label={lang === 'hi' ? 'आपका संदेश या जवाब' : 'Your message or reply'}
       />
 
       <button
         type="submit"
         className="btn btn-primary submit-full"
-        disabled={disabled || isRecording || isTranscribing || !value.trim()}
+        disabled={disabled || isRecording || isTranscribing || (!value.trim() && !allowEmpty)}
       >
+        {disabled ? <span className="busy-indicator"/> : <Icon name="arrow" size={18}/>}
         {submitLabel || c.submit}
       </button>
     </form>
