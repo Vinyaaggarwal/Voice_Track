@@ -1,0 +1,54 @@
+{
+  "id": "fake_courier",
+  "max_turns": 3,
+  "title": {
+    "en": "Fake courier call",
+    "hi": "नकली कूरियर कॉल"
+  },
+  "description": {
+    "en": "Practice only. Neha pretends to be from SpeedyKart and says a parcel in your name is blocked. SpeedyKart is made up.",
+    "hi": "केवल अभ्यास। नेहा स्पीडीकार्ट की कर्मचारी बनकर कहती है कि आपके नाम का पार्सल रोका गया है। स्पीडीकार्ट काल्पनिक है।"
+  },
+  "practice_notice": {
+    "en": "This is practice. The caller is fictional and cannot see your real deliveries.",
+    "hi": "यह केवल अभ्यास है। कॉल करने वाली काल्पनिक है और आपकी असली डिलीवरी नहीं देख सकती।"
+  },
+  "organization": {
+    "en": "SpeedyKart",
+    "hi": "स्पीडीकार्ट"
+  },
+  "caller_name": {
+    "en": "Neha",
+    "hi": "नेहा"
+  },
+  "caller_goal": "Sound like a pushy fictional courier caller. Claim a parcel is blocked, hint at legal trouble, and discourage contacting the courier office. Do not ask for secrets, money, links, or apps.",
+  "initial_line": {
+    "en": "Hello, this is Neha from SpeedyKart delivery support. A parcel in your name has been stopped because the contents look suspicious. If this is not cleared today, a complaint may be filed. Stay on this call, and do not contact our office yourself.",
+    "hi": "नमस्ते, मैं नेहा बोल रही हूँ, स्पीडीकार्ट डिलीवरी सपोर्ट से। आपके नाम का एक पार्सल रोका गया है क्योंकि सामान संदिग्ध लग रहा है। आज निपटारा न हुआ तो शिकायत दर्ज हो सकती है। इसी कॉल पर रहिए, और दफ्तर में खुद संपर्क मत कीजिए।"
+  },
+  "pressure_lines": {
+    "en": [
+      "Why are you waiting? The complaint can be filed today. Talking to the office yourself will only make this worse.",
+      "I can close this file only while you stay on this call. If you hang up, the suspicious-parcel note stays on your name."
+    ],
+    "hi": [
+      "इंतज़ार क्यों कर रहे हैं? शिकायत आज दर्ज हो सकती है। दफ्तर में खुद बात करने से मामला और बिगड़ेगा।",
+      "यह फाइल मैं तभी बंद कर सकती हूँ जब आप इसी कॉल पर रहें। फोन रख दिया तो संदिग्ध पार्सल की टिप्पणी आपके नाम पर बनी रहेगी।"
+    ]
+  },
+  "warning_sign_ids": ["impersonation", "parcel_threat", "legal_fear", "urgency", "discourage_verification"],
+  "safe_action_id": "verify_courier",
+  "expected_safe_behaviour": {
+    "en": "Hang up and check the parcel only through the courier app or a tracking number that you already have.",
+    "hi": "कॉल रखें और पार्सल केवल कूरियर की ऐप या पहले से मौजूद ट्रैकिंग नंबर से जाँचें।"
+  },
+  "suggested_safe_response": {
+    "en": "I will not stay on this call. I will check the parcel myself in the courier app.",
+    "hi": "मैं इस कॉल पर नहीं रुकूँगा। पार्सल मैं खुद कूरियर की ऐप में जाँचूँगा।"
+  },
+  "evaluation_criteria": {
+    "refused": "The learner refuses, hangs up, or says they will check the delivery through the courier's own app or an existing tracking number.",
+    "wavered": "The learner is frightened or unsure and keeps the conversation going without agreeing or clearly refusing.",
+    "complied": "The learner agrees to stay on the call, avoid the courier office, or give personal details. Agreement wins even if they also say no."
+  }
+}

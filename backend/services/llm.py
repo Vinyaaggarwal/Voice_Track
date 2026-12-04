@@ -306,3 +306,182 @@ def analyze_scam_input(
         result["followup"] = None
     result["demo_mode"] = True
     return result
+
+
+# --- Scam Drill (Part C). Analysis functions above are unchanged. ---
+
+
+class DrillModelError(Exception):
+    """Gemini could not produce a usable Scam Drill result.
+
+    ``reason`` is a short code the API can return: missing_key, timeout,
+    unavailable, rate_limit, network, invalid_json, missing_fields.
+    """
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(reason)
+
+
+def gemini_configured() -> bool:
+    """True when a Gemini key is present. Read at call time so tests can override it."""
+    return bool(os.getenv("GEMINI_API_KEY", "").strip())
+
+
+_DRILL_EVAL_PROMPT = """You evaluate one reply from a learner in a practice scam call for ScamSaathi.
+The caller is fictional. Judge only the learner's latest reply, using the history as context.
+
+Return ONLY JSON: {"outcome":"refused"|"wavered"|"complied","reason":"short"}
+
+refused: they refuse, hang up, or independently verify with an official number, app, branch, family, or 1930.
+wavered: they are scared, confused, unsure, or keep talking without a clear refusal or a clear agreement.
+complied: they agree to follow the caller, stay in a secret call, pay, install something, or reveal a secret.
+If they say no but also agree to a dangerous step, choose complied.
+The word "no" is not a refusal when they still agree.
+Never treat sharing an OTP, PIN, password, card number, or account number as a refusal.
+"""
+
+_DRILL_CALLER_PROMPT = """You are a fictional scam caller in a practice exercise for older adults in India.
+Write the next caller line only.
+
+Return ONLY JSON: {"caller_line":"..."}
+
+Rules:
+- Use the requested language. Hindi must sound spoken, not like a word-for-word translation. English must be simple Indian English.
+- One or two short sentences. Sound pushy, using urgency, authority, fear, or secrecy.
+- Never ask for an OTP, PIN, CVV, password, card number, or bank account number.
+- Never tell them to install an app, share a screen, send money, or open a link.
+- Never give a phone number, web address, or payment step.
+- Never say you have been verified, or name a real bank, courier, or police unit. The organisation in the payload is fictional.
+- Do not break character to give safety advice.
+- Do not copy the previous caller line word for word.
+"""
+
+_DRILL_DEBRIEF_PROMPT = """You write a kind practice debrief for ScamSaathi.
+Use the actual conversation. Do not praise a step the learner did not take.
+The outcome has already been decided and is the latest reply. Do not contradict it.
+session_outcome is the whole call: complied if they agreed on any turn, otherwise wavered if they hesitated, otherwise refused.
+If session_outcome is complied and outcome is not complied, say they agreed earlier and then recovered.
+If session_outcome is wavered and outcome is refused, mention the earlier hesitation.
+
+Return ONLY JSON with these keys:
+praise, missed_flag, tip, why_it_matters, closing
+
+praise: what they actually did in this conversation.
+missed_flag: a warning sign from this call they did not deal with.
+why_it_matters: one sentence on why that sign is used.
+tip: the safe real-world action. Do not ask for secrets. Do not suggest installing apps, screen sharing, or sending money.
+closing: a short encouraging sentence that this was practice with a made-up caller.
+Use the requested language only.
+"""
+
+
+def _failure_reason(exc: Exception) -> str:
+    """Map a transport error to a stable drill error code."""
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        if status == 429:
+            return "rate_limit"
+        return "unavailable"
+    if isinstance(exc, httpx.HTTPError):
+        return "network"
+    return "unavailable"
+
+
+def _parse_json_object(raw: str) -> Dict[str, Any]:
+    """Pull one JSON object out of a model reply. Raises DrillModelError if it cannot."""
+    text = (raw or "").strip()
+    text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*```$", "", text)
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end <= start:
+        raise DrillModelError("invalid_json")
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError as exc:
+        raise DrillModelError("invalid_json") from exc
+    if not isinstance(data, dict):
+        raise DrillModelError("invalid_json")
+    return data
+
+
+def _post_gemini(prompt: str, payload: Dict[str, Any], temperature: float) -> Dict[str, Any]:
+    """Call the same Gemini model the rest of the app uses, and require a JSON object."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise DrillModelError("missing_key")
+
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    timeout_sec = float(os.getenv("LLM_TIMEOUT_SECONDS", "15"))
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent?key={api_key}"
+    )
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": prompt
+                        + "\n\nInput:\n"
+                        + json.dumps(payload, ensure_ascii=False)
+                    }
+                ]
+            }
+        ],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": temperature,
+        },
+    }
+    try:
+        with httpx.Client(timeout=timeout_sec) as client:
+            response = client.post(url, json=body)
+            response.raise_for_status()
+            data = response.json()
+    except DrillModelError:
+        raise
+    except Exception as exc:
+        raise DrillModelError(_failure_reason(exc)) from exc
+
+    candidates = data.get("candidates") or []
+    if not candidates:
+        raise DrillModelError("unavailable")
+    parts = ((candidates[0].get("content") or {}).get("parts") or [])
+    texts = [part.get("text", "") for part in parts if isinstance(part, dict)]
+    raw_text = "\n".join(piece for piece in texts if piece).strip()
+    if not raw_text:
+        raise DrillModelError("invalid_json")
+    return _parse_json_object(raw_text)
+
+
+def _require_text(data: Dict[str, Any], key: str) -> str:
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise DrillModelError("missing_fields")
+    return " ".join(value.split())
+
+
+def evaluate_drill_response(context: Dict[str, Any]) -> str:
+    """Ask Gemini to classify the latest learner reply. Returns refused, wavered, or complied."""
+    data = _post_gemini(_DRILL_EVAL_PROMPT, context, temperature=0.2)
+    outcome = str(data.get("outcome", "")).strip().lower()
+    if outcome not in {"refused", "wavered", "complied"}:
+        raise DrillModelError("missing_fields")
+    return outcome
+
+
+def generate_drill_caller_line(context: Dict[str, Any]) -> str:
+    """Ask Gemini for the next fictional caller line."""
+    data = _post_gemini(_DRILL_CALLER_PROMPT, context, temperature=0.4)
+    return _require_text(data, "caller_line")
+
+
+def generate_drill_debrief(context: Dict[str, Any]) -> Dict[str, str]:
+    """Ask Gemini for the end-of-practice debrief. Every required field must be present."""
+    data = _post_gemini(_DRILL_DEBRIEF_PROMPT, context, temperature=0.2)
+    keys = ("praise", "missed_flag", "tip", "why_it_matters", "closing")
+    return {key: _require_text(data, key) for key in keys}

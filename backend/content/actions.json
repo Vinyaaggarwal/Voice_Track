@@ -1,0 +1,14 @@
+{
+  "verify_bank": {
+    "en": "End the call. Contact the bank only through the number on your card, passbook, or the bank's own app.",
+    "hi": "कॉल रख दीजिए। बैंक से केवल कार्ड, पासबुक या बैंक की अपनी ऐप वाले नंबर पर बात कीजिए।"
+  },
+  "verify_courier": {
+    "en": "End the call. Check the delivery only in the courier's own app or with the tracking number you already have.",
+    "hi": "कॉल रख दीजिए। डिलीवरी केवल कूरियर की अपनी ऐप में, या जो ट्रैकिंग नंबर आपके पास पहले से है, उसी से जाँचिए।"
+  },
+  "hang_up_and_tell_family": {
+    "en": "End the call, tell a family member, and do not stay in a secret video call. If money has already moved, call 1930.",
+    "hi": "कॉल रख दीजिए, परिवार के किसी व्यक्ति को बताइए, और गुप्त वीडियो कॉल पर न रुकिए। अगर पैसे जा चुके हैं तो 1930 पर कॉल कीजिए।"
+  }
+}
