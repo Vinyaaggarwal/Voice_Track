@@ -30,6 +30,16 @@ uvicorn main:app --reload --port 8000
 
 Use **Python 3.12** for this backend. `.python-version` is set to `3.12` so Render does too. Python 3.14 has no ready-made package for the pinned Pydantic release, and the deploy then fails while trying to compile it. If the Render service has a `PYTHON_VERSION` environment variable, remove it or set it to a 3.12 release such as `3.12.11`. That variable overrides `.python-version`.
 
+On Render, set the service like this. The app object is `app` inside `backend/main.py`, not `app.main`. Render’s port is `$PORT`, not `8080`.
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+
+`render.yaml` records the same start command. An existing service keeps the command already saved in the dashboard until you change it there, then redeploy.
+
 ### 2. Frontend (React + Vite)
 
 ```powershell
