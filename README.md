@@ -28,6 +28,8 @@ copy .env.example .env
 uvicorn main:app --reload --port 8000
 ```
 
+Use **Python 3.12** for this backend. `.python-version` is set to `3.12` so Render does too. Python 3.14 has no ready-made package for the pinned Pydantic release, and the deploy then fails while trying to compile it. If the Render service has a `PYTHON_VERSION` environment variable, remove it or set it to a 3.12 release such as `3.12.11`. That variable overrides `.python-version`.
+
 ### 2. Frontend (React + Vite)
 
 ```powershell
