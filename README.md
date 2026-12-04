@@ -3,8 +3,18 @@
 A simple digital safety assistant for ordinary people, including older adults, in **Hindi (`hi-IN`)** and **English (`en-IN`)**.
 
 The home screen has four large choices and a clear **Call 1930** button. On a desktop screen they fit without scrolling. On a phone they stack into one column: a wide button for each choice, large type, and the language switch on the top row.
+SCREENSHOTS- <img width="1917" height="857" alt="image" src="https://github.com/user-attachments/assets/9ff70252-f112-458c-814a-bd68bc81d281" />
+<img width="1912" height="836" alt="image" src="https://github.com/user-attachments/assets/38c63179-17a0-4119-bcac-6149cd8b274e" />
+<img width="1896" height="846" alt="image" src="https://github.com/user-attachments/assets/e84ae8a9-4266-4636-9e6a-82600b3eb42c" />
+<img width="1917" height="850" alt="image" src="https://github.com/user-attachments/assets/95daa046-8cbe-4bf8-b8f2-5c5e1249e7bc" />
+<img width="1917" height="852" alt="image" src="https://github.com/user-attachments/assets/b6ac765f-067a-4315-a36c-aa64aaa3019e" />
+<img width="1906" height="800" alt="image" src="https://github.com/user-attachments/assets/34fc8679-85df-407b-b8bd-c7e6f604793f" />
+<img width="1917" height="732" alt="image" src="https://github.com/user-attachments/assets/f2453382-6f2b-4bd8-bab4-3465dbd9bc30" />
+
+
 
 ## Home screen
+
 
 1. **Start Talking.** Speak with the assistant. Say one to check a suspicious message or call, or two to practise a call. Hindi is the default; say “English” to switch. Say “repeat”, “slower”, “home”, or “stop” (हिंदी: “दोहराओ”, “धीरे”, “वापस”, “बंद करो”). Lost-money help is not part of this spoken menu.
 2. **Check a Suspicious Message.** Paste a message, describe a call, speak, or add a screenshot. Uses `POST /api/analyze`. Results can be read aloud, with a slower-speech option. Up to two follow-up questions.
